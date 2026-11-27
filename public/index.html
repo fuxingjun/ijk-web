@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>打铁铺的別云剑</title>
+    <meta
+      name="description"
+      content="打铁铺的別云剑 · 一些想法、读到的东西和做的小玩意。"
+    />
+    <meta name="theme-color" content="#fbfaf8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme: dark)" />
+
+    <!-- 社交平台分享卡片 -->
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="打铁铺的別云剑" />
+    <meta
+      property="og:description"
+      content="一些想法、读到的东西和做的小玩意。"
+    />
+    <meta property="og:site_name" content="打铁铺的別云剑" />
+    <meta property="og:image" content="/avatar.jpg" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="打铁铺的別云剑" />
+    <meta
+      name="twitter:description"
+      content="一些想法、读到的东西和做的小玩意。"
+    />
+    <meta name="twitter:image" content="/avatar.jpg" />
+
+    <link rel="icon" href="/avatar.jpg" type="image/jpeg" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="alternate" type="application/rss+xml" title="打铁铺的別云剑" href="/feed.xml" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true">
+      <span class="blob blob-a"></span>
+      <span class="blob blob-b"></span>
+      <span class="blob blob-c"></span>
+    </div>
+
+    <div class="shell">
+      <!-- ============ 顶栏 ============ -->
+      <header class="topbar">
+        <a class="brand" href="/">
+          <span class="brand-mark">
+            <img src="/avatar.jpg" alt="" width="26" height="26" />
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">打铁铺的別云剑</span>
+            <span class="brand-handle">打铁铺 · 随手记录</span>
+          </span>
+        </a>
+        <nav class="topnav">
+          <a class="active" href="/">动态</a>
+          <a href="/feed.xml">RSS</a>
+        </nav>
+      </header>
+
+      <!-- ============ 横幅 ============ -->
+      <section class="hero">
+        <img class="hero-img" src="/avatar.jpg" alt="" aria-hidden="true" />
+        <div class="hero-veil" aria-hidden="true"></div>
+        <div class="hero-inner">
+          <div class="avatar">
+            <img src="/avatar.jpg" alt="打铁铺的別云剑" width="88" height="88" />
+          </div>
+          <div class="hero-text">
+            <h1>打铁铺的別云剑 <span class="badge">在线</span></h1>
+            <p class="handle">打铁铺 · 随手记录</p>
+            <p class="bio">一些想法、读到的东西和做的小玩意。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="profile">
+        <dl class="stats">
+          <div class="stat">
+            <dt>动态</dt>
+            <dd data-slot="count">0</dd>
+          </div>
+          <div class="stat">
+            <dt>标签</dt>
+            <dd data-slot="tagCount">0</dd>
+          </div>
+          <div class="stat">
+            <dt>始于</dt>
+            <dd data-slot="since">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- ============ 动态流 ============ -->
+      <!-- posts 由 src/data/posts.js 渲染注入 -->
+      <main class="feed" data-slot="feed" aria-label="动态列表">
+        <!--${FEED}-->
+      </main>
+
+      <!-- ============ 页脚 ============ -->
+      <footer class="footer">
+        <span>Powered by Cloudflare Workers</span>
+        <span class="dot-sep">·</span>
+        <span data-slot="total">共 0 条</span>
+      </footer>
+    </div>
+  </body>
+</html>

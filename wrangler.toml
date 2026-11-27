@@ -1,0 +1,22 @@
+name = "ijk-web"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+# 静态资源（public 目录）由 Workers Static Assets 直接托管。
+# index.html / styles.css 由 Worker 全局拦截，其余文件（图片等）走此托管。
+# index.html / styles.css 在 src/index.ts 里被 import 成字符串，
+# 需要显式声明为 text 模块，否则 wrangler 不会内联，运行时拿到的是空对象
+# （表现就是 /styles.css 返回 "[object Object]"、页面无样式）。
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.css"]
+fallthrough = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "none"
+# 关键：默认情况下 public/index.html 会被 Static Assets 作为主页直接命中，
+# 导致 Worker 的 fetch 完全收不到 "/" 请求（页面就成了未渲染的骨架）。
+# 这里让 Worker 先跑，由 src/index.js 决定渲染或回落到静态资源。
+run_worker_first = true
