@@ -16,7 +16,7 @@ export const posts: Post[] = [
   {
     id: "heihu-jiaju-mini-cnc-fixture",
     time: "2026-11-27T11:45:00+08:00",
-    text: "别人开源了个「黑虎家具 mini」的模型，我照着它的物料列表，加上嘉立创的免费 CNC，做了一个夹具。\n\n原模型地址：https://makerworld.com.cn/zh/models/2841697-hei-hu-jia-ju-mini#profileId-3318893",
+    text: "别人开源了个「黑虎家具 mini」的模型，我照着它的物料列表，加上嘉立创的免费 CNC，做了一个夹具。\n\n原模型地址：https://makerworld.com.cn/zh/models/2841697-hei-hu-jia-ju-mini#profileId-3318893\n\n**补充**：嘉立创 CNC 正在做免费／特价打样，新人通过下面的邀请链接参加，可以领 20 元运费券，非标零件加工低至 0 元。想试 CNC 的可以走这个链接：\n\nhttps://www.jlc-cnc.com/ac/ACUHiDI0/CPt20Vn9",
     tags: ["CNC", "嘉立创", "夹具", "DIY"],
   },
   // {
