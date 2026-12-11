@@ -52,50 +52,174 @@ function formatDate(iso: string, timezone: string): FormattedDate {
   };
 }
 
+/** 富文本里允许保留的标签（语义标签，样式交给 .post-body 的 CSS） */
+const ALLOWED_TAGS = new Set([
+  "p", "br", "hr", "div", "span", "strong", "b", "em", "i", "u", "s", "del", "ins",
+  "mark", "small", "sub", "sup", "code", "pre", "blockquote", "q", "cite",
+  "h1", "h2", "h3", "h4", "h5", "h6",
+  "ul", "ol", "li", "dl", "dt", "dd",
+  "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "colgroup", "col",
+  "a", "img", "figure", "figcaption", "input",
+]);
+
+/** 整段丢弃（连同内容）的标签 */
+const DROP_WITH_CONTENT = /<(script|style|iframe|object|embed|noscript|template|svg|canvas)\b[\s\S]*?<\/\1\s*>/gi;
+
+/** 允许的属性白名单 */
+const ALLOWED_ATTRS: Record<string, Set<string>> = {
+  a: new Set(["href", "title", "target", "rel"]),
+  img: new Set(["src", "alt", "title", "width", "height"]),
+  input: new Set(["type", "checked", "disabled"]),
+  td: new Set(["colspan", "rowspan", "align"]),
+  th: new Set(["colspan", "rowspan", "align"]),
+  ol: new Set(["start"]),
+};
+
 /**
- * 轻量 Markdown：粗体、斜体、行内代码、自动链接、空行分段、单换行 <br>
- *
- * 自动链接不要求前面是空格，紧跟中文冒号、引号也能识别；
- * 全角标点（，。、；：！？）》」』）在任何位置都截断链接，
- * 英文标点与 HTML 实体只从尾部剥离并留在链接外。
+ * 清洗从排版工具（Md2All / 公众号助手 / Notion 等）复制来的 HTML：
+ *   1. 整段删除 script/style/iframe 等危险或体积巨大的标签
+ *   2. 剥掉所有内联 style 与 class，避免覆盖站点配色与深色模式
+ *   3. 只保留白名单标签与属性，其余标签降级为纯文本
+ *   4. 链接统一 target=_blank rel=noopener，javascript: 协议直接去掉
+ * 目的不是完美还原原排版，而是安全地保住结构（标题/列表/表格/加粗/图片）。
  */
-/** 一旦出现在 URL 中就截断的字符：空白、尖括号、全角标点 */
-const URL_STOP = /[\s<，。、；：！？）】」』“”‘’]/;
-/** 只从尾部剥离的字符 */
-const URL_TRAILING = /[.,;:!?'"`)\]}>]+$/;
+function sanitizeHtml(raw: string): string {
+  // 原稿里 <figure> 外的孤立 <br> 常用来控制图片间距，保留后会与 CSS 的
+  // figure 间距叠加产生大片空白，这里先去掉紧邻 figure 的换行标签。
+  const withoutDangerous = raw
+    .replace(DROP_WITH_CONTENT, "")
+    .replace(/<br\s*\/?>\s*(?=<figure)/gi, "")
+    .replace(/(<\/figure>)\s*<br\s*\/?>/gi, "$1");
 
-/** 把正文里的裸链接包成 <a>；先按全角标点切段，再从尾部剥掉英文标点/实体 */
-function autolink(escaped: string): string {
-  return escaped.replace(/https?:\/\/[^\s<]+/g, (match) => {
-    const cut = match.search(URL_STOP);
-    const head = cut === -1 ? match : match.slice(0, cut);
-    const rest = cut === -1 ? "" : match.slice(cut);
+  return withoutDangerous.replace(
+    /<\/?([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^<>]*?)?)\/?>/g,
+    (_match, rawTag: string, rawAttrs: string) => {
+      const tag = rawTag.toLowerCase();
+      if (!ALLOWED_TAGS.has(tag)) return "";
 
-    // 先剥离尾部 HTML 实体（保留分号，整体移到链接外），再剥离英文标点
-    const entity = head.match(/(?:&(?:quot|amp|lt|gt|#39);)+$/);
-    let core = entity ? head.slice(0, -entity[0].length) : head;
-    const cut2 = core.replace(URL_TRAILING, "");
-    const url = cut2;
-    const tail = head.slice(url.length) + rest;
+      // 闭合标签
+      if (_match.startsWith("</")) return `</${tag}>`;
 
-    if (url.length <= "https://".length) return match;
-    return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${tail}`;
+      const allowed = ALLOWED_ATTRS[tag] ?? new Set<string>();
+      const attrs: string[] = [];
+
+      for (const attrMatch of rawAttrs.matchAll(/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'>]+))/g)) {
+        const name = attrMatch[1].toLowerCase();
+        const value = attrMatch[3] ?? attrMatch[4] ?? attrMatch[5] ?? "";
+        if (!allowed.has(name)) continue;
+        if (name.startsWith("on")) continue;
+
+        if (name === "href" || name === "src") {
+          const v = value.trim();
+          if (/^\s*javascript:/i.test(v) || /^\s*data:/i.test(v.replace(/^data:image\//i, ""))) continue;
+        }
+        attrs.push(`${name}="${escapeHtml(value)}"`);
+      }
+
+      if (tag === "a" && attrs.some((a) => a.startsWith("href="))) {
+        if (!attrs.some((a) => a.startsWith("target="))) attrs.push('target="_blank"');
+        if (!attrs.some((a) => a.startsWith("rel="))) attrs.push('rel="noopener noreferrer"');
+      }
+      if (tag === "img") {
+        // 正文里的图片不需要 alt 文字，去掉避免出现破图提示
+        const kept = attrs.filter((a) => !a.startsWith("alt="));
+        attrs.length = 0;
+        attrs.push(...kept);
+        if (!attrs.some((a) => a.startsWith("loading="))) attrs.push('loading="lazy"');
+      }
+
+      const selfClosing = tag === "br" || tag === "hr" || tag === "img";
+      return `<${tag}${attrs.length ? " " + attrs.join(" ") : ""}${selfClosing ? " /" : ""}>`;
+    },
+  );
+}
+
+/**
+ * 把图片包成可点击链接：点图片打开原图。
+ * 已经包在 <a> 里的不再处理（保留作者自己的链接）。
+ */
+function linkImages(html: string): string {
+  // <figure> 内的裸 <img>
+  const withFigure = html.replace(
+    /<figure([^>]*)>\s*(<img\b[^>]*\/?>)/gi,
+    (_m, attrs: string, img: string) => {
+      const src = img.match(/\bsrc\s*=\s*"([^"]*)"/i)?.[1] ?? "";
+      if (!src) return _m;
+      return `<figure${attrs}><a href="${src}" target="_blank" rel="noopener noreferrer">${img}</a>`;
+    },
+  );
+
+  // 散落的裸 <img>（不在 figure 也不在 a 中）
+  return withFigure.replace(/(?<!<a[^>]{0,200}>)(<img\b[^>]*?\/?>)(?!<\/a>)/gi, (img) => {
+    if (/^<a\b/i.test(img)) return img;
+    const src = img.match(/\bsrc\s*=\s*"([^"]*)"/i)?.[1] ?? "";
+    if (!src) return img;
+    return `<a href="${src}" target="_blank" rel="noopener noreferrer">${img}</a>`;
   });
 }
 
-function renderText(text: string): string {
-  const inline = autolink(
-    escapeHtml(text)
-      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>"),
-  );
+/** 匹配一张图：可选的 <a> 包裹 + <figure>/<img> */
+const IMG_BLOCK = /<figure[^>]*>\s*(?:<a\b[^>]*>\s*)?<img\b[^>]*\/?>\s*(?:<\/a>\s*)?(?:<figcaption[^>]*>[\s\S]*?<\/figcaption>\s*)?<\/figure>|<a\b[^>]*>\s*<img\b[^>]*\/?>\s*<\/a>|<img\b[^>]*\/?>/gi;
 
-  return inline
-    .split(/\n{2,}/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .map((p) => `<p>${p.replace(/\n/g, "<br />")}</p>`)
+/**
+ * 把连续的图片包进 .image-grid，实现一行两张。
+ * 单张图片保持原样（不包 grid），由 CSS 按满宽展示。
+ */
+function groupImages(html: string): string {
+  return html.replace(new RegExp(`(?:\\s*(?:<br\\s*/?>)?\\s*(?:${IMG_BLOCK.source})\\s*(?:<br\\s*/?>)?\\s*)+`, "gi"), (chunk) => {
+    const images = chunk.match(IMG_BLOCK) ?? [];
+    if (images.length < 2) return chunk;
+
+    const cells = images
+      .map((img) => {
+        const figureMatch = img.match(/<figure[^>]*>([\s\S]*?)<\/figure>/i);
+        const inner = figureMatch ? figureMatch[1].trim() : img;
+        return `<figure>${inner}</figure>`;
+      })
+      .join("");
+
+    return `<div class="image-grid">${cells}</div>`;
+  });
+}
+
+/**
+ * 正文渲染：统一按 HTML 处理。
+ * 从 Typora / Obsidian / 语雀 / 排版工具复制来的富文本，经 sanitizeHtml 清洗后输出；
+ * 内联样式与 class 会被剥离，样式统一由 public/styles.css 的 .post-body 决定。
+ *
+ * 手写的段落也可以：不在块级标签内的文本按空行分段、单换行转 <br>，
+ * 其中出现的行内标签（a/strong/code 等）原样保留，不会把整段转义掉。
+ */
+const BLOCK_TAG = /^\s*<(p|div|ul|ol|li|table|thead|tbody|tr|th|td|blockquote|pre|h[1-6]|figure|figcaption|hr)\b/i;
+
+function renderPlainBlock(text: string): string {
+  const inline = sanitizeHtml(text).trim().replace(/\n/g, "<br />");
+  const escaped = inline
+    .split(/(<[^>]+>)/g)
+    .map((seg) => (seg.startsWith("<") ? seg : escapeHtml(seg)))
+    .join("");
+  return `<p>${escaped}</p>`;
+}
+
+function renderText(text: string): string {
+  const raw = text.trim();
+
+  // 整篇已经是块级 HTML（编辑器/排版工具导出的片段），直接清洗
+  if (BLOCK_TAG.test(raw)) {
+    return groupImages(linkImages(sanitizeHtml(raw).trim())).split("\n").join("\n              ");
+  }
+
+  return groupImages(
+    linkImages(
+      raw
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .map(renderPlainBlock)
+        .join(""),
+    ),
+  )
+    .split("\n")
     .join("\n              ");
 }
 
@@ -107,17 +231,20 @@ function hostOf(url: string): string {
   }
 }
 
+/** images 字段：渲染成可点击的图片，两张以上自动进入 image-grid */
 function renderImages(images: string[]): string {
   if (images.length === 0) return "";
   const cells = images
     .map(
       (src) =>
-        `<a class="image" href="${escapeHtml(src)}" target="_blank" rel="noopener">
-                <img src="${escapeHtml(src)}" alt="" loading="lazy" />
+        `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">
+                <img src="${escapeHtml(src)}" loading="lazy" />
               </a>`,
     )
     .join("\n              ");
-  return `<div class="images count-${Math.min(images.length, 4)}">
+
+  if (images.length === 1) return cells;
+  return `<div class="image-grid">
               ${cells}
             </div>`;
 }

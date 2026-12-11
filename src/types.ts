@@ -4,7 +4,11 @@ export interface Post {
   id?: string;
   /** 发布时间，ISO 8601 带时区，如 "2026-11-27T10:00:00+08:00" */
   time: string;
-  /** 正文，支持轻量 Markdown */
+  /**
+   * 正文。直接粘贴 HTML 片段（从编辑器/排版工具复制）会被白名单清洗后输出，
+   * 内联样式与 class 会剥离，样式统一由 public/styles.css 的 .post-body 决定。
+   * 不含标签的纯文本会按空行分段、单换行转 <br>。
+   */
   text: string;
   /** 标签 */
   tags?: string[];

@@ -607,6 +607,202 @@ dd {
   white-space: nowrap;
 }
 
+/* ---------- 富文本（Markdown）元素 ---------- */
+.post-body > *:first-child {
+  margin-top: 0;
+}
+
+.post-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.post-body h1,
+.post-body h2,
+.post-body h3,
+.post-body h4 {
+  margin: 1.15em 0 0.5em;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+}
+
+.post-body h1 {
+  font-size: 1.18em;
+}
+.post-body h2 {
+  font-size: 1.1em;
+}
+.post-body h3 {
+  font-size: 1.02em;
+}
+.post-body h4 {
+  font-size: 0.96em;
+  color: var(--fg-soft);
+}
+
+.post-body ul,
+.post-body ol {
+  margin: 0.6em 0;
+  padding-left: 1.3em;
+}
+
+.post-body li {
+  margin: 0.2em 0;
+}
+
+.post-body li::marker {
+  color: var(--fg-faint);
+}
+
+.post-body li > ul,
+.post-body li > ol {
+  margin: 0.2em 0;
+}
+
+.post-body blockquote {
+  margin: 0.8em 0;
+  padding: 0.15em 0 0.15em 14px;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--fg-soft);
+}
+
+.post-body blockquote p {
+  margin: 0.35em 0;
+}
+
+.post-body hr {
+  height: 1px;
+  margin: 1.3em 0;
+  border: 0;
+  background: var(--line);
+}
+
+.post-body del {
+  color: var(--fg-faint);
+}
+
+/* 代码块 */
+.post-body pre {
+  margin: 0.85em 0;
+  padding: 13px 15px;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  border: 1px solid var(--line);
+  line-height: 1.6;
+  -webkit-overflow-scrolling: touch;
+}
+
+.post-body pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font-size: 0.83em;
+  white-space: pre;
+}
+
+/* 表格 */
+.post-body table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.85em 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+.post-body th,
+.post-body td {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.post-body th {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--fg) 4%, transparent);
+}
+
+/* 正文内图片 */
+.post-body img {
+  max-width: 100%;
+  height: auto;
+  margin: 0.6em 0;
+  border-radius: var(--radius-sm);
+  display: block;
+}
+
+/* 图片组：每行两张，由 render.ts 把连续图片包进 figure.image-grid */
+.post-body .image-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0.9em 0;
+}
+
+.post-body .image-grid > figure {
+  margin: 0;
+  min-width: 0;
+}
+
+.post-body .image-grid figure > img {
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+/* 奇数张时的最后一张占满整行 */
+.post-body .image-grid > figure:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.post-body .image-grid > figure:last-child:nth-child(odd) img {
+  aspect-ratio: 16 / 10;
+}
+
+.post-body figcaption {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 0.78em;
+  line-height: 1.5;
+  color: var(--fg-faint);
+}
+
+/* 单张图片（不在 grid 里）：保持原有满宽展示 */
+.post-body > figure {
+  margin: 0.9em 0;
+}
+
+.post-body > figure > img {
+  margin: 0;
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+/* 可点击图片：包裹在 a 里时去掉链接样式与内边距 */
+.post-body a:has(> img) {
+  display: block;
+  border-bottom: 0;
+  line-height: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.post-body a:has(> img):hover {
+  border-bottom: 0;
+}
+
+/* 任务列表 */
+.post-body input[type="checkbox"] {
+  margin-right: 0.4em;
+  accent-color: var(--accent);
+  vertical-align: baseline;
+}
+
 .post-body a {
   color: var(--accent);
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
